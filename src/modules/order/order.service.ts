@@ -1,0 +1,74 @@
+import { randomBytes } from "node:crypto";
+import { z } from "zod";
+import { DISTRICTS } from "../../constants/districts.js";
+import { HttpError } from "../../utils/http-error.js";
+import { getBatch } from "../batch/batch.service.js";
+import type { SslCommerz } from "../payment/sslcommerz.js";
+import type { UserDocument } from "../user/user.model.js";
+import { Order, ORDER_STATUSES } from "./order.model.js";
+
+// The largest single payment SSLCommerz accepts.
+const MAX_AMOUNT = 500_000;
+
+export const orderInput = z.object({
+  batchId: z.string(),
+  quantityKg: z.number().int("must be a whole number").positive(),
+  buyerPhone: z.string().trim().regex(/^(\+?88)?01[3-9]\d{8}$/, "must be a valid Bangladeshi number"),
+  deliveryDistrict: z.enum(DISTRICTS),
+  deliveryAddress: z.string().trim().min(5).max(300),
+});
+
+export async function placeOrder(buyer: UserDocument, input: z.infer<typeof orderInput>, gateway: SslCommerz) {
+  const { batchId, quantityKg, ...delivery } = input;
+  gateway.assertReady();
+
+  const batch = await getBatch(batchId);
+  if (batch.status !== "open") throw new HttpError(409, "This batch is no longer open for orders.");
+  if (batch.harvestDate <= new Date()) throw new HttpError(409, "The harvest date has passed.");
+  if (batch.availableKg === 0) throw new HttpError(409, "This batch is sold out.");
+  if (quantityKg < batch.minOrderKg) throw new HttpError(400, `The minimum order is ${batch.minOrderKg} kg.`);
+  if (quantityKg > batch.availableKg) throw new HttpError(409, `Only ${batch.availableKg} kg is left.`);
+
+  const totalAmount = quantityKg * batch.pricePerKg + batch.deliveryCharge;
+  if (totalAmount > MAX_AMOUNT) throw new HttpError(400, "One order cannot be more than BDT 500,000.");
+
+  const order = await Order.create({
+    ...delivery,
+    batchId: batch._id,
+    batchTitle: batch.title,
+    cropName: batch.cropName,
+    image: batch.image,
+    harvestDate: batch.harvestDate,
+    operatorEmail: batch.operatorEmail,
+    farmName: batch.farmName,
+    buyerName: buyer.name,
+    buyerEmail: buyer.email,
+    quantityKg,
+    pricePerKg: batch.pricePerKg,
+    deliveryCharge: batch.deliveryCharge,
+    totalAmount,
+    // SSLCommerz allows at most 30 characters.
+    tranId: `SOSH${randomBytes(12).toString("hex")}`,
+  });
+
+  try {
+    return { url: await gateway.init(order, batch.category), tranId: order.tranId };
+  } catch (err) {
+    console.error(err instanceof Error ? err.message : err);
+    await Order.updateOne({ _id: order._id, status: "pending" }, { status: "failed" });
+    throw new HttpError(502, "The payment page could not be opened. Please try again.");
+  }
+}
+
+export async function listMyOrders(buyerEmail: string, status: unknown) {
+  const parsed = z.enum(ORDER_STATUSES).safeParse(status);
+  return Order.find({ buyerEmail, ...(parsed.success ? { status: parsed.data } : {}) })
+    .sort({ createdAt: -1 })
+    .lean();
+}
+
+export async function getMyOrder(buyerEmail: string, tranId: string) {
+  const order = await Order.findOne({ buyerEmail, tranId }).lean();
+  if (!order) throw new HttpError(404, "Order not found");
+  return order;
+}
