@@ -2,6 +2,7 @@ import { GoogleGenAI, type Content } from "@google/genai";
 import { z } from "zod";
 import type { Env } from "../../config/env.js";
 import { DISTRICTS } from "../../constants/districts.js";
+import { dhakaDay } from "../../utils/dates.js";
 import { HttpError } from "../../utils/http-error.js";
 import { Batch } from "../batch/batch.model.js";
 
@@ -68,14 +69,14 @@ export function createAiService(env: Env) {
         crop: b.cropName,
         category: b.category,
         district: b.district,
-        harvestDate: b.harvestDate.toISOString().slice(0, 10),
+        harvestDate: dhakaDay(b.harvestDate),
         pricePerKg: b.pricePerKg,
         availableKg: b.availableKg,
         minOrderKg: b.minOrderKg,
         deliveryCharge: b.deliveryCharge,
         farm: b.farmName,
       }));
-      const today = new Date().toISOString().slice(0, 10);
+      const today = dhakaDay(new Date());
       return generate(
         `${ASSISTANT_RULES}\n\nToday is ${today}. Open batches (JSON):\n${JSON.stringify(list)}`,
         messages.map(({ role, text }) => ({ role, parts: [{ text }] })),

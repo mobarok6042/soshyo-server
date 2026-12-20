@@ -7,6 +7,7 @@ import { Crop } from "./modules/crop/crop.model.js";
 import { Order, type Order as OrderData } from "./modules/order/order.model.js";
 import { Payment } from "./modules/payment/payment.model.js";
 import { User } from "./modules/user/user.model.js";
+import { dhakaDay } from "./utils/dates.js";
 
 /** Fills an empty database with demo data: npm run seed. It never touches a database that has crops. */
 
@@ -113,7 +114,7 @@ async function seed() {
       description: item.description,
       image: crop.image,
       district: item.district,
-      harvestDate: daysFromNow(item.harvestIn),
+      harvestDate: new Date(dhakaDay(daysFromNow(item.harvestIn))),
       totalKg: item.kg,
       availableKg: item.kg - soldKg,
       pricePerKg: item.price,
