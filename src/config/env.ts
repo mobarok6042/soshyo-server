@@ -22,7 +22,7 @@ const envSchema = z
     SSLCOMMERZ_STORE_PASSWORD: optionalSecret,
     SSLCOMMERZ_IS_LIVE: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
     GEMINI_API_KEY: optionalSecret,
-    GEMINI_MODEL: z.string().min(1).default("gemini-3.8-flash"),
+    GEMINI_MODEL: z.string().min(1).default("gemini-3.5-flash-lite"),
     CLOUDINARY_CLOUD_NAME: optionalSecret,
     CLOUDINARY_API_KEY: optionalSecret,
     CLOUDINARY_API_SECRET: optionalSecret,
