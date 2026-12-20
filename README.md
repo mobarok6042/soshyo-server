@@ -24,7 +24,7 @@ Every feature has its own folder in `src/modules` (crop, batch, order, payment, 
 | Route | Access |
 | --- | --- |
 | `GET /api/crops`, `GET /api/batches`, `GET /api/batches/:id` | Public |
-| `POST /api/orders`, `GET /api/orders/my`, `GET /api/payments/my`, `GET /api/buyer/stats`, `POST /api/ai/chat` | User |
+| `POST /api/orders`, `GET /api/orders/my`, `PATCH /api/orders/my/:tranId/review`, `GET /api/payments/my`, `GET /api/buyer/stats`, `POST /api/ai/chat` | User |
 | `POST/PATCH/DELETE /api/batches`, `PATCH /api/batches/:id/status`, `POST /api/ai/describe` | Verified operator |
 | `GET /api/batches/:id/orders`, `GET /api/operator/batches`, `GET /api/operator/stats` | Operator |
 | `POST/PATCH/DELETE /api/crops`, `GET /api/admin/*`, `PATCH /api/admin/users/:id/verify` | Admin |
@@ -37,3 +37,4 @@ Every feature has its own folder in `src/modules` (crop, batch, order, payment, 
 - The price is always calculated on the server.
 - A payment counts only after the SSLCommerz Validation API confirms it and the amount matches the order.
 - The available kilos go down with one atomic, conditional update inside a transaction, so a batch is never oversold. A buyer who pays too late gets `refund_pending`.
+- Only the buyer of a delivered order can rate it. Reviews are part of the order, and a farm's average comes from an aggregation.

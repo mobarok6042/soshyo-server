@@ -51,6 +51,7 @@ type BatchSeed = {
   delivery: number;
   status?: "dispatched" | "delivered" | "cancelled";
   sold?: [Buyer, number][];
+  reviews?: Partial<Record<Buyer, [rating: number, review: string]>>;
 };
 
 const BATCHES: BatchSeed[] = [
@@ -67,8 +68,8 @@ const BATCHES: BatchSeed[] = [
   { farm: "barind", crop: "Himsagar Mango", title: "Himsagar Gift Crates, 5 kg each", district: "Rajshahi", harvestIn: 162, kg: 40, price: 160, min: 5, delivery: 150, sold: [["buyer", 15], ["buyer2", 25]], description: "Hand-selected Himsagar of matching size in printed wooden crates. This is a small batch from our best six trees, made for sending as a gift." },
   { farm: "south", crop: "Sundarbans Honey", title: "Raw Goran Flower Honey, small batch", district: "Satkhira", harvestIn: 130, kg: 20, price: 880, min: 1, delivery: 100, sold: [["buyer2", 20]], description: "Darker and richer than Khalisha honey, collected later in the season from Goran blossom. Only one collector group brings it out, so the batch is small." },
   { farm: "barind", crop: "Tomato", title: "First Pick Tomatoes of the season", district: "Rajshahi", harvestIn: -2, kg: 500, price: 45, min: 5, delivery: 100, status: "dispatched", sold: [["buyer", 10], ["buyer2", 20]], description: "The first tomatoes of this winter, picked two days ago and on the way to our buyers in Dhaka and Chattogram." },
-  { farm: "barind", crop: "Langra Mango", title: "Late Langra of last summer", district: "Chapainawabganj", harvestIn: -165, kg: 800, price: 98, min: 10, delivery: 180, status: "delivered", sold: [["buyer", 30], ["buyer2", 60]], description: "The last Langra of the previous season from the Mahananda orchards. Every crate was delivered within three days of picking." },
-  { farm: "south", crop: "Padma Hilsa", title: "Autumn Hilsa from Chandpur", district: "Chandpur", harvestIn: -70, kg: 150, price: 1500, min: 1, delivery: 250, status: "delivered", sold: [["buyer", 4], ["buyer2", 6]], description: "Autumn hilsa from the Meghna, landed in the last days before the breeding ban and delivered on ice." },
+  { farm: "barind", crop: "Langra Mango", title: "Late Langra of last summer", district: "Chapainawabganj", harvestIn: -165, kg: 800, price: 98, min: 10, delivery: 180, status: "delivered", sold: [["buyer", 30], ["buyer2", 60]], reviews: { buyer: [5, "Sweet, clean and packed with care. The whole family finished them in a week."], buyer2: [4, "Great taste. Two mangoes were a little bruised, the rest were perfect."] }, description: "The last Langra of the previous season from the Mahananda orchards. Every crate was delivered within three days of picking." },
+  { farm: "south", crop: "Padma Hilsa", title: "Autumn Hilsa from Chandpur", district: "Chandpur", harvestIn: -70, kg: 150, price: 1500, min: 1, delivery: 250, status: "delivered", sold: [["buyer", 4], ["buyer2", 6]], reviews: { buyer2: [5, "Fresh fish, still cold when it reached Chattogram."] }, description: "Autumn hilsa from the Meghna, landed in the last days before the breeding ban and delivered on ice." },
   { farm: "south", crop: "Guava", title: "Monsoon Guava, lost to flooding", district: "Jhalokathi", harvestIn: -100, kg: 600, price: 50, min: 5, delivery: 130, status: "cancelled", sold: [["buyer", 12]], description: "A guava batch from the low canal orchards. The orchards flooded a week before picking, so the batch was cancelled and all paid orders were marked for a refund." },
 ];
 
@@ -166,7 +167,12 @@ async function seed() {
       });
 
     for (const [who, kg] of sales) {
-      await record(await order(who, kg, ORDER_STATE[status]), "VALID");
+      const saved = await order(who, kg, ORDER_STATE[status]);
+      await record(saved, "VALID");
+      const given = item.reviews?.[who];
+      if (given) {
+        await Order.updateOne({ _id: saved._id }, { rating: given[0], review: given[1], reviewedAt: daysFromNow(item.harvestIn + 5) });
+      }
       count++;
     }
     if (index === 0) await record(await order("buyer", 10, { status: "failed", paymentStatus: "unpaid" }), "FAILED");

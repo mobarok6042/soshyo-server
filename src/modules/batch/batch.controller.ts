@@ -1,13 +1,24 @@
 import type { RequestHandler } from "express";
+import { getFarmRatings, getFarmReviews } from "../order/order.service.js";
 import * as service from "./batch.service.js";
 
 type ById = RequestHandler<{ id: string }>;
 
 export const list: RequestHandler = async (req, res) => {
-  res.json(await service.listOpenBatches(service.listQuery.parse(req.query)));
+  const page = await service.listOpenBatches(service.listQuery.parse(req.query));
+  const ratings = await getFarmRatings(page.batches.map((batch) => batch.operatorEmail));
+  res.json({
+    ...page,
+    batches: page.batches.map((batch) => ({ ...batch, farmRating: ratings.get(batch.operatorEmail) })),
+  });
 };
 export const getOne: ById = async (req, res) => {
-  res.json(await service.getBatch(req.params.id));
+  const batch = await service.getBatch(req.params.id);
+  const [ratings, reviews] = await Promise.all([
+    getFarmRatings([batch.operatorEmail]),
+    getFarmReviews(batch.operatorEmail),
+  ]);
+  res.json({ ...batch, farmRating: ratings.get(batch.operatorEmail), reviews });
 };
 export const listMine: RequestHandler = async (req, res) => {
   res.json(await service.listOperatorBatches(req.user!.email));

@@ -38,9 +38,16 @@ const orderSchema = new Schema(
     status: { type: String, enum: ORDER_STATUSES, default: "pending", required: true },
     paymentStatus: { type: String, enum: ORDER_PAYMENT_STATUSES, default: "unpaid", required: true },
     tranId: { type: String, required: true, unique: true },
+    // Set by the buyer after delivery. Kept here because one order has at most one review.
+    rating: { type: Number, min: 1, max: 5 },
+    review: { type: String, trim: true, maxlength: 500 },
+    reviewedAt: Date,
   },
   { timestamps: { createdAt: true, updatedAt: false } },
 );
+
+// Farm ratings are read for every batch card.
+orderSchema.index({ operatorEmail: 1, rating: 1 });
 
 export type Order = InferSchemaType<typeof orderSchema>;
 export const Order = model("Order", orderSchema);

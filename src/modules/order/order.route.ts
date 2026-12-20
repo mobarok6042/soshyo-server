@@ -8,5 +8,6 @@ export function orderRoutes(verifyToken: RequestHandler, gateway: SslCommerz) {
   router.post("/", verifyToken, verifyUser, controller.create(gateway));
   router.get("/my", verifyToken, verifyUser, controller.listMine);
   router.get("/my/:tranId", verifyToken, verifyUser, controller.getMine);
+  router.patch("/my/:tranId/review", verifyToken, verifyUser, controller.review);
   return router;
 }
