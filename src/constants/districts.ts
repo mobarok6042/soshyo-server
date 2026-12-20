@@ -20,3 +20,5 @@ export const DISTRICTS = [
   // Sylhet
   "Habiganj", "Moulvibazar", "Sunamganj", "Sylhet",
 ] as const;
+
+export type District = (typeof DISTRICTS)[number];
