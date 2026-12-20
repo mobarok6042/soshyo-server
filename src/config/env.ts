@@ -15,13 +15,17 @@ const envSchema = z
     MONGODB_DB_NAME: z.string().min(1).default("soshyo"),
     BETTER_AUTH_SECRET: z.string().min(32, "must be at least 32 characters"),
 
-    // Optional until the feature that uses them is built.
+    // Optional: a feature without its keys answers 503, and everything else keeps working.
     GOOGLE_CLIENT_ID: optionalSecret,
     GOOGLE_CLIENT_SECRET: optionalSecret,
     SSLCOMMERZ_STORE_ID: optionalSecret,
     SSLCOMMERZ_STORE_PASSWORD: optionalSecret,
     SSLCOMMERZ_IS_LIVE: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
     GEMINI_API_KEY: optionalSecret,
+    GEMINI_MODEL: z.string().min(1).default("gemini-3.8-flash"),
+    CLOUDINARY_CLOUD_NAME: optionalSecret,
+    CLOUDINARY_API_KEY: optionalSecret,
+    CLOUDINARY_API_SECRET: optionalSecret,
   })
   .superRefine((env, ctx) => {
     const pairs = [

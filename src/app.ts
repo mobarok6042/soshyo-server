@@ -1,11 +1,25 @@
 import { toNodeHandler } from "better-auth/node";
 import cors from "cors";
-import express, { type NextFunction, type Request, type Response } from "express";
+import express from "express";
 import type { Auth } from "./auth/auth.js";
 import type { Env } from "./config/env.js";
+import { errorHandler } from "./middlewares/error-handler.js";
+import { createVerifyToken } from "./middlewares/verify-token.js";
+import { aiRoutes } from "./modules/ai/ai.route.js";
+import { createAiService } from "./modules/ai/ai.service.js";
+import { batchRoutes } from "./modules/batch/batch.route.js";
+import { cropRoutes } from "./modules/crop/crop.route.js";
+import { orderRoutes } from "./modules/order/order.route.js";
+import { paymentCallbackRoutes, paymentRoutes } from "./modules/payment/payment.route.js";
+import { createSslCommerz } from "./modules/payment/sslcommerz.js";
+import { adminRoutes, buyerRoutes, operatorRoutes } from "./modules/stats/dashboard.route.js";
+import { uploadRoutes } from "./modules/upload/upload.route.js";
 
 export function createApp(env: Env, auth: Auth) {
   const app = express();
+  const verifyToken = createVerifyToken(auth);
+  const gateway = createSslCommerz(env);
+
   app.disable("x-powered-by");
   app.use(cors({ origin: env.CLIENT_URL, credentials: true }));
 
@@ -13,20 +27,28 @@ export function createApp(env: Env, auth: Auth) {
   app.all("/api/auth/*splat", toNodeHandler(auth));
   app.use(express.json());
 
+  app.get("/", (_req, res) => {
+    res.json({ message: "Soshyo API is running" });
+  });
   app.get("/api/health", (_req, res) => {
     res.json({ status: "ok" });
   });
 
-  // Feature routers (src/modules/<feature>) are mounted here.
+  app.use("/api/crops", cropRoutes(verifyToken));
+  app.use("/api/batches", batchRoutes(verifyToken));
+  app.use("/api/orders", orderRoutes(verifyToken, gateway));
+  app.use("/api/payment", paymentCallbackRoutes(gateway, env.CLIENT_URL));
+  app.use("/api/payments", paymentRoutes(verifyToken));
+  app.use("/api/ai", aiRoutes(verifyToken, createAiService(env)));
+  app.use("/api/uploads", uploadRoutes(verifyToken, env));
+  app.use("/api/buyer", buyerRoutes(verifyToken));
+  app.use("/api/operator", operatorRoutes(verifyToken));
+  app.use("/api/admin", adminRoutes(verifyToken));
 
-  app.use((_req: Request, res: Response) => {
+  app.use((_req, res) => {
     res.status(404).json({ message: "Route not found" });
   });
-
-  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
-    console.error("Unhandled error:", err);
-    res.status(500).json({ message: "Something went wrong" });
-  });
+  app.use(errorHandler);
 
   return app;
 }
