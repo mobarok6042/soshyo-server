@@ -1,6 +1,6 @@
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { betterAuth } from "better-auth";
-import { APIError } from "better-auth/api";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { jwt } from "better-auth/plugins";
 import type { Connection } from "mongoose";
 import type { Env } from "../config/env.js";
@@ -30,6 +30,22 @@ export function createAuth(env: Env, connection: Connection) {
         // input: false means a client can never set this; only an admin action can.
         isVerified: { type: "boolean", required: false, defaultValue: false, input: false },
       },
+    },
+
+    hooks: {
+      // The register form checks these too, but only the server can enforce them.
+      before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== "/sign-up/email") return;
+        const { password, role, farmName } = ctx.body ?? {};
+        if (typeof password !== "string" || !/[a-z]/.test(password) || !/[A-Z]/.test(password)) {
+          throw new APIError("BAD_REQUEST", {
+            message: "Password needs at least one uppercase and one lowercase letter.",
+          });
+        }
+        if (role === "operator" && !(typeof farmName === "string" && farmName.trim())) {
+          throw new APIError("BAD_REQUEST", { message: "Farm or group name is required." });
+        }
+      }),
     },
 
     databaseHooks: {
