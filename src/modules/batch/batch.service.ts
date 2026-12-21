@@ -2,10 +2,10 @@ import mongoose, { type QueryFilter, type SortOrder } from "mongoose";
 import { z } from "zod";
 import { DISTRICTS } from "../../constants/districts.js";
 import { HttpError } from "../../utils/http-error.js";
-import { Crop, CROP_CATEGORIES } from "../crop/crop.model.js";
+import { Crop } from "../crop/crop.model.js";
 import { Order } from "../order/order.model.js";
 import type { UserDocument } from "../user/user.model.js";
-import { Batch, BATCH_STATUSES } from "./batch.model.js";
+import { Batch, BATCH_CATEGORIES, BATCH_CROP_TYPES, BATCH_STATUSES } from "./batch.model.js";
 
 const details = z.object({
   title: z.string().trim().min(5).max(120),
@@ -21,7 +21,9 @@ const details = z.object({
 const minFitsTotal = (batch: { minOrderKg: number; totalKg: number }) => batch.minOrderKg <= batch.totalKg;
 const minMessage = { path: ["minOrderKg"], message: "cannot be more than the total kg" };
 
-export const batchInput = details.extend({ cropId: z.string() }).refine(minFitsTotal, minMessage);
+export const batchInput = details
+  .extend({ category: z.enum(BATCH_CROP_TYPES), cropName: z.string().trim().min(2).max(60) })
+  .refine(minFitsTotal, minMessage);
 export const batchUpdate = details.refine(minFitsTotal, minMessage);
 export const statusInput = z.object({ status: z.enum(BATCH_STATUSES) });
 
@@ -35,7 +37,7 @@ const SORTS: Record<string, Record<string, SortOrder>> = {
 // Unknown values fall back to the default, so an edited URL never breaks the page.
 export const listQuery = z.object({
   search: z.string().trim().max(100).catch(""),
-  category: z.enum(CROP_CATEGORIES).optional().catch(undefined),
+  category: z.enum(BATCH_CATEGORIES).optional().catch(undefined),
   district: z.enum(DISTRICTS).optional().catch(undefined),
   sort: z.enum(["newest", "price-asc", "price-desc", "harvest-soon"]).catch("newest"),
   inStock: z.literal("true").optional().catch(undefined),
@@ -86,13 +88,13 @@ async function getOwnBatch(id: string, operatorEmail: string) {
 
 export async function createBatch(operator: UserDocument, input: z.infer<typeof batchInput>) {
   if (!operator.farmName) throw new HttpError(400, "Add your farm name in your profile first.");
-  const crop = await Crop.findOne({ _id: input.cropId, isActive: true });
-  if (!crop) throw new HttpError(400, "Choose an active crop.");
+  // Strength 2 ignores upper and lower case, so "himsagar mango" finds "Himsagar Mango".
+  const crop = await Crop.findOne({ name: input.cropName }).collation({ locale: "en", strength: 2 });
+  if (crop && !crop.isActive) throw new HttpError(400, `${crop.name} is not accepted for new batches right now.`);
   return Batch.create({
     ...input,
-    cropId: crop._id,
-    cropName: crop.name,
-    category: crop.category,
+    cropId: crop?._id,
+    cropName: crop?.name ?? input.cropName,
     availableKg: input.totalKg,
     status: "open",
     operatorName: operator.name,
