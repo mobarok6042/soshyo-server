@@ -29,7 +29,7 @@ const CROPS = [
 ] as const;
 
 const ACCOUNTS = {
-  admin: { name: "Soshyo Admin", email: "admin@soshyo.test", role: "user", district: "Dhaka", phone: "01700000001" },
+  admin: { name: "Soshyo Admin", email: "mhossen.dev@gmail.com", role: "user", district: "Dhaka", phone: "01700000001" },
   barind: { name: "Rafiq Islam", email: "operator@soshyo.test", role: "operator", district: "Rajshahi", phone: "01700000002", farmName: "Barind Mango Growers" },
   south: { name: "Shirin Akter", email: "south@soshyo.test", role: "operator", district: "Satkhira", phone: "01700000003", farmName: "Southern Delta Cooperative" },
   waiting: { name: "Jamal Uddin", email: "waiting@soshyo.test", role: "operator", district: "Bogura", phone: "01700000004", farmName: "Karatoa Vegetable Group" },
