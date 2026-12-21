@@ -1,11 +1,8 @@
 import { model, Schema, type InferSchemaType } from "mongoose";
 import { DISTRICTS } from "../../constants/districts.js";
-import { CROP_CATEGORIES } from "../crop/crop.model.js";
 
 /** What an operator can choose in the Add a Batch form. */
 export const BATCH_CROP_TYPES = ["Rice", "Wheat", "Fruit", "Vegetable", "Spice", "Meat", "Grain", "Other"] as const;
-// Older batches took their category from the crop list, so both sets are valid.
-export const BATCH_CATEGORIES = [...new Set([...CROP_CATEGORIES, ...BATCH_CROP_TYPES])];
 
 export const BATCH_STATUSES = ["open", "dispatched", "delivered", "cancelled"] as const;
 
@@ -16,7 +13,7 @@ const batchSchema = new Schema(
     // Set only when the name the operator typed is in the admin's crop list.
     cropId: { type: Schema.Types.ObjectId, ref: "Crop", index: true },
     cropName: { type: String, required: true },
-    category: { type: String, enum: BATCH_CATEGORIES, required: true },
+    category: { type: String, enum: BATCH_CROP_TYPES, required: true },
     title: { type: String, required: true, trim: true },
     description: { type: String, required: true, trim: true },
     image: { type: String, required: true },

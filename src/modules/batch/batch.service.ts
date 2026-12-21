@@ -5,7 +5,7 @@ import { HttpError } from "../../utils/http-error.js";
 import { Crop } from "../crop/crop.model.js";
 import { Order } from "../order/order.model.js";
 import type { UserDocument } from "../user/user.model.js";
-import { Batch, BATCH_CATEGORIES, BATCH_CROP_TYPES, BATCH_STATUSES } from "./batch.model.js";
+import { Batch, BATCH_CROP_TYPES, BATCH_STATUSES } from "./batch.model.js";
 
 const details = z.object({
   title: z.string().trim().min(5).max(120),
@@ -37,7 +37,7 @@ const SORTS: Record<string, Record<string, SortOrder>> = {
 // Unknown values fall back to the default, so an edited URL never breaks the page.
 export const listQuery = z.object({
   search: z.string().trim().max(100).catch(""),
-  category: z.enum(BATCH_CATEGORIES).optional().catch(undefined),
+  category: z.enum(BATCH_CROP_TYPES).optional().catch(undefined),
   district: z.enum(DISTRICTS).optional().catch(undefined),
   sort: z.enum(["newest", "price-asc", "price-desc", "harvest-soon"]).catch("newest"),
   inStock: z.literal("true").optional().catch(undefined),

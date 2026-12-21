@@ -1,0 +1,44 @@
+import type { District } from "./constants/districts.js";
+import type { BATCH_CROP_TYPES } from "./modules/batch/batch.model.js";
+
+export type Buyer = "buyer" | "buyer2";
+export type BatchSeed = {
+  farm: "barind" | "south";
+  type: (typeof BATCH_CROP_TYPES)[number];
+  crop: string;
+  image: string;
+  title: string;
+  description: string;
+  district: District;
+  /** Days from today. Negative means the harvest is over. */
+  harvestIn: number;
+  kg: number;
+  price: number;
+  min: number;
+  delivery: number;
+  status?: "dispatched" | "delivered" | "cancelled";
+  sold?: [Buyer, number][];
+  reviews?: Partial<Record<Buyer, [rating: number, review: string]>>;
+};
+
+export const photo = (path: string) => `https://thumb.wikimedia.org/wikipedia/commons/thumb/${path}`;
+
+/** The same details an operator enters in the Add a Batch form, newest last. */
+export const BATCHES: BatchSeed[] = [
+  { farm: "south", type: "Fruit", crop: "Honey Queen Pineapple", title: "Madhupur Pineapple, summer pick", district: "Tangail", harvestIn: -140, kg: 700, price: 60, min: 5, delivery: 130, status: "delivered", sold: [["buyer", 10], ["buyer2", 15]], reviews: { buyer: [5, "Very sweet and juicy. We finished the whole crate in three days."], buyer2: [4, "Good pineapples. One was a little overripe, the rest were perfect."] }, image: photo("1/1d/Pineapples_in_Bangladesh.jpg/960px-Pineapples_in_Bangladesh.jpg"), description: "Small, sweet pineapples from the red soil of Madhupur. We cut them ripe with a short stem and pack them upright, so the fruit reaches you without bruises." },
+  { farm: "barind", type: "Grain", crop: "Monsoon Maize", title: "Monsoon Maize, lost to flooding", district: "Lalmonirhat", harvestIn: -95, kg: 1500, price: 34, min: 20, delivery: 150, status: "cancelled", sold: [["buyer", 25]], image: photo("9/9a/Sundrying_maize_on_cobs_03.jpg/960px-Sundrying_maize_on_cobs_03.jpg"), description: "Maize from the low fields beside the Teesta. The river flooded the crop a week before picking, so the batch was cancelled and paid orders were marked for a refund." },
+  { farm: "barind", type: "Rice", crop: "Kataribhog Rice", title: "Dinajpur Kataribhog, Aman harvest", district: "Dinajpur", harvestIn: -20, kg: 2000, price: 110, min: 10, delivery: 120, status: "delivered", sold: [["buyer", 20], ["buyer2", 40]], reviews: { buyer2: [5, "Lovely aroma and very clean grains. We cook it for guests now."] }, image: photo("d/de/Paddy_Harvest_01.jpg/960px-Paddy_Harvest_01.jpg"), description: "Fine, fragrant Kataribhog from this year's Aman season. The paddy is cut by hand, dried in the sun and milled just before delivery. Packed in 10 kg bags." },
+  { farm: "barind", type: "Vegetable", crop: "Tomato", title: "First Winter Tomatoes from Godagari", district: "Rajshahi", harvestIn: -2, kg: 600, price: 42, min: 5, delivery: 100, status: "dispatched", sold: [["buyer", 10], ["buyer2", 20]], image: photo("1/15/Bangladeshi_Tomato.jpg/960px-Bangladeshi_Tomato.jpg"), description: "The first tomatoes of this winter from the high Barind land. We picked them two days ago, and the crates are on the way to buyers in Dhaka and Chattogram." },
+  { farm: "south", type: "Other", crop: "Sundarbans Honey", title: "Khalisha Flower Honey, small batch", district: "Satkhira", harvestIn: 112, kg: 40, price: 950, min: 1, delivery: 100, sold: [["buyer", 15], ["buyer2", 25]], image: photo("9/95/Honey_jars.jpg/960px-Honey_jars.jpg"), description: "Light, floral honey from the first Khalisha blossom of the Sundarbans. Licensed collectors bring it out, and we strain it through cloth without heating it." },
+  { farm: "south", type: "Meat", crop: "Black Bengal Goat", title: "Black Bengal Goat, village raised", district: "Jashore", harvestIn: 20, kg: 30, price: 1100, min: 2, delivery: 200, sold: [["buyer", 10], ["buyer2", 20]], image: photo("d/df/Black_Bengal_goats_for_Eid_ul_Adha.jpg/960px-Black_Bengal_goats_for_Eid_ul_Adha.jpg"), description: "Tender meat from Black Bengal goats raised on open grazing by six families. It is cut and chilled on the morning of delivery and sent in an ice box." },
+  { farm: "barind", type: "Fruit", crop: "Lychee", title: "Dinajpur Lychee, cut in bunches", district: "Dinajpur", harvestIn: 152, kg: 600, price: 260, min: 3, delivery: 200, sold: [["buyer", 6]], image: photo("5/5c/Lychee_fruits_and_seed.jpg/960px-Lychee_fruits_and_seed.jpg"), description: "Large, thin-skinned lychees from Biral. We cut them in bunches with the leaves on, which keeps them fresh on the road, and send them on the night of picking." },
+  { farm: "barind", type: "Fruit", crop: "Himsagar Mango", title: "Rajshahi Himsagar, first picking", district: "Rajshahi", harvestIn: 158, kg: 2000, price: 120, min: 5, delivery: 150, sold: [["buyer", 20], ["buyer2", 35]], image: photo("1/1b/Himsagar_mangoes_of_West_Bengal.jpg/960px-Himsagar_mangoes_of_West_Bengal.jpg"), description: "The first Himsagar from our 25 year old trees. We pick at first light, sort by hand and pack in crates lined with straw. The fruit ripens at home in three to four days." },
+  { farm: "south", type: "Spice", crop: "Red Chili", title: "Sun-dried Chili from the river islands", district: "Barishal", harvestIn: 68, kg: 400, price: 420, min: 1, delivery: 90, sold: [["buyer", 2]], image: photo("3/34/Red_Chili.jpg/960px-Red_Chili.jpg"), description: "Chilies from sandy river islands, where the soil gives them a deep color. They dry on mats for a week and are sorted by size before packing." },
+  { farm: "south", type: "Spice", crop: "Turmeric", title: "Khulna Turmeric Root, dried and polished", district: "Khulna", harvestIn: 45, kg: 500, price: 240, min: 2, delivery: 90, image: photo("5/5b/Curcuma_longa_roots.jpg/960px-Curcuma_longa_roots.jpg"), description: "Turmeric that is boiled, dried in the sun for twelve days and polished by hand. It has a strong color and aroma, and it is ready to grind at home." },
+  { farm: "barind", type: "Grain", crop: "Red Lentil", title: "Faridpur Red Lentils, new season", district: "Faridpur", harvestIn: 85, kg: 1200, price: 140, min: 5, delivery: 110, sold: [["buyer2", 15]], image: "https://upload.wikimedia.org/wikipedia/commons/3/38/Masoor_dal.JPG", description: "Small local masoor lentils that cook quickly and taste fuller than imported ones. We husk and split them in the village mill and pack them in 5 kg bags." },
+  { farm: "south", type: "Meat", crop: "Deshi Chicken", title: "Free-range Deshi Chicken", district: "Khulna", harvestIn: 30, kg: 150, price: 550, min: 2, delivery: 180, sold: [["buyer2", 6]], image: photo("3/36/H%C3%BChnerhaltung_traditionell.jpg/960px-H%C3%BChnerhaltung_traditionell.jpg"), description: "Local chickens that live outdoors and eat grain and kitchen greens. They are dressed on the morning of delivery and sent chilled, whole or cut." },
+  { farm: "barind", type: "Vegetable", crop: "Diamant Potato", title: "Munshiganj Potatoes, straight from the field", district: "Munshiganj", harvestIn: 60, kg: 4000, price: 28, min: 20, delivery: 120, sold: [["buyer", 40]], image: photo("2/23/Kabale_Irish_Potato_Market_in_Western_Uganda_05.jpg/960px-Kabale_Irish_Potato_Market_in_Western_Uganda_05.jpg"), description: "Firm Diamant potatoes for curry, bhorta and frying. They are lifted when the skin has set, rested for a week in the shade and never kept in cold storage." },
+  { farm: "barind", type: "Wheat", crop: "BARI Wheat", title: "Kurigram Whole Wheat, spring harvest", district: "Kurigram", harvestIn: 95, kg: 2500, price: 48, min: 10, delivery: 120, sold: [["buyer2", 30]], image: photo("2/28/View_of_wheat_field%2C_Kurigram%2C_Bangladesh.jpg/960px-View_of_wheat_field%2C_Kurigram%2C_Bangladesh.jpg"), description: "Golden wheat from the river plains of Kurigram, cleaned and dried in the sun. Order it as whole grain and grind it fresh for soft ruti." },
+  { farm: "south", type: "Other", crop: "Date Palm Molasses", title: "Jashore Khejur Gur, winter batch", district: "Jashore", harvestIn: 18, kg: 200, price: 350, min: 1, delivery: 100, sold: [["buyer", 3]], image: photo("8/8e/Nolen_gur%2C_known_as_new_jaggery_or_Palm_sugar%2C_from_Kakdwip%2C_West_Bengal%2C_India.jpg/960px-Nolen_gur%2C_known_as_new_jaggery_or_Palm_sugar%2C_from_Kakdwip%2C_West_Bengal%2C_India.jpg"), description: "Liquid gur made from date palm sap collected before sunrise and boiled the same morning. No sugar or color is added. Made for pitha and payesh." },
+  { farm: "barind", type: "Rice", crop: "Chinigura Rice", title: "New season Chinigura, milled to order", district: "Dinajpur", harvestIn: 24, kg: 3000, price: 135, min: 10, delivery: 120, sold: [["buyer", 25], ["buyer2", 50]], image: photo("b/ba/Rice_grains_%28IRRI%29.jpg/960px-Rice_grains_%28IRRI%29.jpg"), description: "Aromatic Chinigura from this winter's harvest. We dry the paddy in the sun, rest it for two weeks and mill it for each delivery. Packed in 5 and 10 kg bags." },
+];
