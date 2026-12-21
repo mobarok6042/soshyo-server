@@ -14,6 +14,7 @@ import { paymentCallbackRoutes, paymentRoutes } from "./modules/payment/payment.
 import { createSslCommerz } from "./modules/payment/sslcommerz.js";
 import { adminRoutes, buyerRoutes, operatorRoutes } from "./modules/stats/dashboard.route.js";
 import { uploadRoutes } from "./modules/upload/upload.route.js";
+import { accountRoutes } from "./modules/user/user.route.js";
 
 export function createApp(env: Env, auth: Auth) {
   const app = express();
@@ -41,6 +42,7 @@ export function createApp(env: Env, auth: Auth) {
   app.use("/api/payments", paymentRoutes(verifyToken));
   app.use("/api/ai", aiRoutes(verifyToken, createAiService(env)));
   app.use("/api/uploads", uploadRoutes(verifyToken, env));
+  app.use("/api/account", accountRoutes(verifyToken, auth));
   app.use("/api/buyer", buyerRoutes(verifyToken));
   app.use("/api/operator", operatorRoutes(verifyToken));
   app.use("/api/admin", adminRoutes(verifyToken));

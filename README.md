@@ -26,6 +26,7 @@ Every feature has its own folder in `src/modules` (crop, batch, order, payment, 
 | `GET /api/crops`, `GET /api/batches`, `GET /api/batches/:id` | Public |
 | `POST /api/orders`, `GET /api/orders/my`, `PATCH /api/orders/my/:tranId/review`, `GET /api/payments/my`, `GET /api/buyer/stats`, `POST /api/ai/chat` | User |
 | `POST/PATCH/DELETE /api/batches`, `PATCH /api/batches/:id/status`, `POST /api/ai/describe` | Verified operator |
+| `POST /api/account/password` (first password of a Google account) | Any logged-in user |
 | `GET /api/batches/:id/orders`, `GET /api/operator/batches`, `GET /api/operator/stats` | Operator |
 | `POST/PATCH/DELETE /api/crops`, `GET /api/admin/*`, `PATCH /api/admin/users/:id/verify` | Admin |
 | `POST /api/payment/success`, `fail`, `cancel`, `ipn` | Called by SSLCommerz |
