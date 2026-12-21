@@ -26,6 +26,7 @@ const envSchema = z
     STRIPE_WEBHOOK_SECRET: z.string().startsWith("whsec_", "must start with whsec_").optional(),
     GEMINI_API_KEY: optionalSecret,
     GEMINI_MODEL: z.string().min(1).default("gemini-3.5-flash-lite"),
+    GEMINI_BACKUP_MODEL: z.string().min(1).default("gemini-3.1-flash-lite"),
     CLOUDINARY_CLOUD_NAME: optionalSecret,
     CLOUDINARY_API_KEY: optionalSecret,
     CLOUDINARY_API_SECRET: optionalSecret,
