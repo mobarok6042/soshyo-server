@@ -1,5 +1,6 @@
 import { model, Schema, type InferSchemaType } from "mongoose";
 import { DISTRICTS } from "../../constants/districts.js";
+import { PAYMENT_METHODS } from "../payment/gateway.js";
 
 export const ORDER_STATUSES = [
   "pending",
@@ -37,6 +38,7 @@ const orderSchema = new Schema(
     totalAmount: { type: Number, required: true, min: 0 },
     status: { type: String, enum: ORDER_STATUSES, default: "pending", required: true },
     paymentStatus: { type: String, enum: ORDER_PAYMENT_STATUSES, default: "unpaid", required: true },
+    paymentMethod: { type: String, enum: PAYMENT_METHODS, default: "sslcommerz", required: true },
     tranId: { type: String, required: true, unique: true },
     // Set by the buyer after delivery. Kept here because one order has at most one review.
     rating: { type: Number, min: 1, max: 5 },

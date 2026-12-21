@@ -3,11 +3,11 @@ import { z } from "zod";
 import { DISTRICTS } from "../../constants/districts.js";
 import { HttpError } from "../../utils/http-error.js";
 import { getBatch } from "../batch/batch.service.js";
-import type { SslCommerz } from "../payment/sslcommerz.js";
+import { PAYMENT_METHODS, type PaymentGateway, type PaymentMethod } from "../payment/gateway.js";
 import type { UserDocument } from "../user/user.model.js";
 import { Order, ORDER_STATUSES } from "./order.model.js";
 
-// The largest single payment SSLCommerz accepts.
+// The largest single payment SSLCommerz accepts. Stripe's limit is higher.
 const MAX_AMOUNT = 500_000;
 
 export const orderInput = z.object({
@@ -16,6 +16,7 @@ export const orderInput = z.object({
   buyerPhone: z.string().trim().regex(/^(\+?88)?01[3-9]\d{8}$/, "must be a valid Bangladeshi number"),
   deliveryDistrict: z.enum(DISTRICTS),
   deliveryAddress: z.string().trim().min(5).max(300),
+  paymentMethod: z.enum(PAYMENT_METHODS).default("sslcommerz"),
 });
 
 export const reviewInput = z.object({
@@ -23,9 +24,17 @@ export const reviewInput = z.object({
   review: z.string().trim().max(500).default(""),
 });
 
-export async function placeOrder(buyer: UserDocument, input: z.infer<typeof orderInput>, gateway: SslCommerz) {
-  const { batchId, quantityKg, ...delivery } = input;
-  gateway.assertReady();
+const METHOD_NAMES: Record<PaymentMethod, string> = { stripe: "Stripe", sslcommerz: "SSLCommerz" };
+
+export async function placeOrder(
+  buyer: UserDocument,
+  input: z.infer<typeof orderInput>,
+  gateways: Record<PaymentMethod, PaymentGateway>,
+) {
+  const { batchId, quantityKg, ...details } = input;
+  const gateway = gateways[input.paymentMethod];
+  const methodName = METHOD_NAMES[input.paymentMethod];
+  if (!gateway.isReady()) throw new HttpError(503, `${methodName} payment is not available right now.`);
 
   const batch = await getBatch(batchId);
   if (batch.status !== "open") throw new HttpError(409, "This batch is no longer open for orders.");
@@ -38,7 +47,7 @@ export async function placeOrder(buyer: UserDocument, input: z.infer<typeof orde
   if (totalAmount > MAX_AMOUNT) throw new HttpError(400, "One order cannot be more than BDT 500,000.");
 
   const order = await Order.create({
-    ...delivery,
+    ...details,
     batchId: batch._id,
     batchTitle: batch.title,
     cropName: batch.cropName,
@@ -61,7 +70,7 @@ export async function placeOrder(buyer: UserDocument, input: z.infer<typeof orde
   } catch (err) {
     console.error(err instanceof Error ? err.message : err);
     await Order.updateOne({ _id: order._id, status: "pending" }, { status: "failed" });
-    throw new HttpError(502, "The payment page could not be opened. Please try again.");
+    throw new HttpError(502, `The ${methodName} page could not be opened. Try again or choose another payment method.`);
   }
 }
 

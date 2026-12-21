@@ -3,25 +3,25 @@ import { z } from "zod";
 import { HttpError } from "../../utils/http-error.js";
 import { Batch } from "../batch/batch.model.js";
 import { Order } from "../order/order.model.js";
+import type { PaymentGateway } from "./gateway.js";
 import { Payment, PAYMENT_STATUSES } from "./payment.model.js";
-import type { SslCommerz } from "./sslcommerz.js";
 
 /**
- * Called after SSLCommerz says a payment succeeded. Nothing in that message is trusted:
- * the payment is looked up with the Validation API and compared with our own order.
+ * Called after a gateway says a payment succeeded. Nothing in that message is trusted:
+ * the payment is looked up at the gateway and compared with our own order.
  * Safe to call more than once for the same payment.
  */
-export async function confirmPayment(tranId: string, valId: string, gateway: SslCommerz) {
+export async function confirmPayment(tranId: string, valId: string, gateway: PaymentGateway) {
   const order = await Order.findOne({ tranId });
   if (!order) throw new HttpError(404, "Order not found");
   if (order.paymentStatus !== "unpaid") return;
 
-  const result = await gateway.validate(valId);
+  const result = await gateway.check(valId);
   const isValid =
-    (result.status === "VALID" || result.status === "VALIDATED") &&
-    result.tran_id === order.tranId &&
+    result.isPaid &&
+    result.tranId === order.tranId &&
     result.currency === "BDT" &&
-    Math.abs(Number(result.amount) - order.totalAmount) < 0.01;
+    Math.abs(result.amount - order.totalAmount) < 0.01;
   if (!isValid) throw new HttpError(400, "The payment could not be validated");
 
   await mongoose.connection.transaction(async (session) => {
@@ -49,7 +49,7 @@ export async function confirmPayment(tranId: string, valId: string, gateway: Ssl
           valId,
           amount: order.totalAmount,
           status: "VALID",
-          cardType: result.card_type,
+          cardType: result.cardType,
           buyerEmail: order.buyerEmail,
           operatorEmail: order.operatorEmail,
           cropName: order.cropName,

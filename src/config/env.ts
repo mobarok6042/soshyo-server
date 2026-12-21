@@ -21,6 +21,9 @@ const envSchema = z
     SSLCOMMERZ_STORE_ID: optionalSecret,
     SSLCOMMERZ_STORE_PASSWORD: optionalSecret,
     SSLCOMMERZ_IS_LIVE: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
+    // Test keys only: Soshyo is a demo and must never take real money.
+    STRIPE_SECRET_KEY: z.string().regex(/^(sk|rk)_test_/, "must be a test key that starts with sk_test_").optional(),
+    STRIPE_WEBHOOK_SECRET: z.string().startsWith("whsec_", "must start with whsec_").optional(),
     GEMINI_API_KEY: optionalSecret,
     GEMINI_MODEL: z.string().min(1).default("gemini-3.5-flash-lite"),
     CLOUDINARY_CLOUD_NAME: optionalSecret,

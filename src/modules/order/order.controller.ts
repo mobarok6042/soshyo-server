@@ -1,11 +1,11 @@
 import type { RequestHandler } from "express";
-import type { SslCommerz } from "../payment/sslcommerz.js";
+import type { Gateways } from "../payment/payment.controller.js";
 import * as service from "./order.service.js";
 
 export const create =
-  (gateway: SslCommerz): RequestHandler =>
+  (gateways: Gateways): RequestHandler =>
   async (req, res) => {
-    res.status(201).json(await service.placeOrder(req.account!, service.orderInput.parse(req.body), gateway));
+    res.status(201).json(await service.placeOrder(req.account!, service.orderInput.parse(req.body), gateways));
   };
 export const listMine: RequestHandler = async (req, res) => {
   res.json(await service.listMyOrders(req.user!.email, req.query.status));

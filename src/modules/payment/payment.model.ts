@@ -7,7 +7,7 @@ const paymentSchema = new Schema(
     orderId: { type: Schema.Types.ObjectId, ref: "Order", required: true, index: true },
     batchId: { type: Schema.Types.ObjectId, ref: "Batch", required: true, index: true },
     tranId: { type: String, required: true },
-    // SSLCommerz sends a validation ID for valid payments only.
+    // The SSLCommerz validation ID or the Stripe Checkout Session ID. Valid payments only.
     valId: {
       type: String,
       required: function (this: { status?: string | null }) {
@@ -25,7 +25,7 @@ const paymentSchema = new Schema(
   { timestamps: { createdAt: true, updatedAt: false } },
 );
 
-// SSLCommerz can call the success route twice. Only one VALID record per transaction is allowed.
+// A gateway can report the same payment twice. Only one VALID record per transaction is allowed.
 paymentSchema.index(
   { tranId: 1 },
   { unique: true, partialFilterExpression: { status: "VALID" } },

@@ -1,12 +1,20 @@
 import express, { Router, type RequestHandler } from "express";
 import { verifyUser } from "../../middlewares/verify-role.js";
-import { createPaymentController, listMine } from "./payment.controller.js";
-import type { SslCommerz } from "./sslcommerz.js";
+import { createPaymentController, listMine, type Gateways } from "./payment.controller.js";
 
-/** Called by SSLCommerz, which posts form data and has no login token. */
-export function paymentCallbackRoutes(gateway: SslCommerz, clientUrl: string) {
-  const controller = createPaymentController(gateway, clientUrl);
+/**
+ * Called by SSLCommerz and Stripe, which have no login token.
+ * Must be mounted before express.json(), because the webhook needs its raw body.
+ */
+export function paymentCallbackRoutes(gateways: Gateways, clientUrl: string) {
+  const controller = createPaymentController(gateways, clientUrl);
   const router = Router();
+  router.get("/methods", controller.methods);
+
+  router.get("/stripe/success", controller.stripeSuccess);
+  router.get("/stripe/cancel", controller.stripeCancel);
+  router.post("/stripe/webhook", express.raw({ type: "application/json" }), controller.stripeWebhook);
+
   router.use(express.urlencoded({ extended: false }));
   router.post("/success", controller.success);
   router.post("/fail", controller.fail);

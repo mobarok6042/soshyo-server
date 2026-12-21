@@ -1,34 +1,32 @@
 import type { Env } from "../../config/env.js";
 import { HttpError } from "../../utils/http-error.js";
-import type { Order } from "../order/order.model.js";
+import type { PaymentGateway } from "./gateway.js";
 
 const TIMEOUT_MS = 15_000;
 
-export type Validation = {
+type Validation = {
   status: string;
   tran_id: string;
-  val_id: string;
   amount: string;
   currency: string;
   card_type?: string;
 };
 
 /** The two SSLCommerz calls the app needs: start a payment, and check one afterwards. */
-export function createSslCommerz(env: Env) {
+export function createSslCommerz(env: Env): PaymentGateway {
   const host = env.SSLCOMMERZ_IS_LIVE ? "https://securepay.sslcommerz.com" : "https://sandbox.sslcommerz.com";
 
   function credentials() {
     if (!env.SSLCOMMERZ_STORE_ID || !env.SSLCOMMERZ_STORE_PASSWORD) {
-      throw new HttpError(503, "Online payment is not available right now.");
+      throw new HttpError(503, "SSLCommerz payment is not available right now.");
     }
     return { store_id: env.SSLCOMMERZ_STORE_ID, store_passwd: env.SSLCOMMERZ_STORE_PASSWORD };
   }
 
   return {
-    assertReady: () => void credentials(),
+    isReady: () => Boolean(env.SSLCOMMERZ_STORE_ID && env.SSLCOMMERZ_STORE_PASSWORD),
 
-    /** Returns the GatewayPageURL the buyer must be sent to. */
-    async init(order: Order, category: string): Promise<string> {
+    async init(order, category) {
       const callback = (name: string) => `${env.SERVER_URL}/api/payment/${name}`;
       const response = await fetch(`${host}/gwprocess/v4/api.php`, {
         method: "POST",
@@ -62,14 +60,19 @@ export function createSslCommerz(env: Env) {
       return data.GatewayPageURL;
     },
 
-    async validate(valId: string): Promise<Validation> {
+    async check(valId) {
       const query = new URLSearchParams({ ...credentials(), val_id: valId, format: "json" });
       const response = await fetch(`${host}/validator/api/validationserverAPI.php?${query}`, {
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
-      return (await response.json()) as Validation;
+      const result = (await response.json()) as Validation;
+      return {
+        isPaid: result.status === "VALID" || result.status === "VALIDATED",
+        tranId: result.tran_id,
+        currency: result.currency,
+        amount: Number(result.amount),
+        cardType: result.card_type,
+      };
     },
   };
 }
-
-export type SslCommerz = ReturnType<typeof createSslCommerz>;
